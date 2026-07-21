@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Rolodex de Contactos</title>
+<style>
+  :root{
+    --paper:#EDE6D6;
+    --card:#F7F2E7;
+    --ink:#2E3A3F;
+    --line:#C9BFA8;
+    --teal:#3A5A63;
+    --ochre:#B9812E;
+    --ochre-soft:#E8D3AA;
+    --red-dot:#A9482E;
+    --done:#5C7A5E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,0.04) 1px, transparent 0);
+    background-size: 14px 14px;
+    color:var(--ink);
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    padding: 28px 16px 60px;
+  }
+  h1{
+    font-family: 'Palatino Linotype', Georgia, serif;
+    font-size: 28px;
+    letter-spacing: 0.5px;
+    margin: 0 0 4px;
+    color: var(--teal);
+  }
+  .subtitle{
+    font-size: 13px;
+    color: #6b6255;
+    margin-bottom: 24px;
+    font-style: italic;
+  }
+  .section-label{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin: 30px 0 14px;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--ochre);
+    font-family: 'Courier New', monospace;
+  }
+  .section-label::after{
+    content:'';
+    flex:1;
+    height:1px;
+    background: var(--line);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .card{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 16px 16px 14px;
+    position: relative;
+    box-shadow: 2px 3px 0 rgba(0,0,0,0.06);
+  }
+  .tab{
+    position:absolute;
+    top:-9px;
+    left:16px;
+    background: var(--teal);
+    color: var(--paper);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+  }
+  .name{
+    font-size: 19px;
+    font-weight: bold;
+    color: var(--teal);
+    margin: 6px 0 2px;
+  }
+  .goal{
+    font-size: 12.5px;
+    color:#6b6255;
+    margin-bottom: 10px;
+  }
+  .dots{
+    display:flex;
+    gap:5px;
+    flex-wrap:wrap;
+    margin-bottom: 10px;
+    min-height: 14px;
+  }
+  .dot{
+    width:12px;height:12px;border-radius:50%;
+    border: 1.5px solid var(--teal);
+  }
+  .dot.filled{ background: var(--done); border-color: var(--done); }
+  .dot.empty{ background: transparent; }
+  .status{
+    font-size: 12px;
+    margin-bottom: 10px;
+    font-family: 'Courier New', monospace;
+  }
+  .status.ok{ color: var(--done); }
+  .status.pending{ color: var(--red-dot); }
+  .last{
+    font-size: 11.5px;
+    color:#877c6c;
+    margin-bottom: 10px;
+  }
+  .breakdown{
+    display:flex;
+    gap:0;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    overflow:hidden;
+    margin-bottom: 10px;
+    font-family: 'Courier New', monospace;
+  }
+  .breakdown .cell{
+    flex:1;
+    text-align:center;
+    padding: 5px 4px;
+    border-right: 1px solid var(--line);
+  }
+  .breakdown .cell:last-child{ border-right:none; }
+  .breakdown .cell.active{ background: var(--ochre-soft); }
+  .breakdown .num{
+    font-size: 15px;
+    font-weight:bold;
+    color: var(--teal);
+    display:block;
+  }
+  .breakdown .lbl{
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color:#877c6c;
+  }
+  button.log-btn{
+    background: var(--teal);
+    color: var(--paper);
+    border:none;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    border-radius: 2px;
+    cursor:pointer;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.5px;
+  }
+  button.log-btn:hover{ background: #2c464d; }
+  button.undo-btn{
+    background:none;
+    border:none;
+    color:#9a8f7a;
+    font-size: 11px;
+    cursor:pointer;
+    margin-left: 8px;
+    text-decoration: underline;
+  }
+  .history{
+    margin-top: 10px;
+    font-size: 11px;
+    color: #877c6c;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<h1>Rolodex de Contactos</h1>
+<div class="subtitle">Regista o contacto assim que o fizeres — o cartão trata do resto.</div>
+
+<div id="app"></div>
+
+<script>
+const PEOPLE = [
+  {id:'jo', name:'Jo', group:'familia', target:3, period:'week', label:'ligar 3x / semana'},
+  {id:'avo', name:'Avó Fátima', group:'familia', target:2, period:'month', label:'ligar 2x / mês'},
+  {id:'prima', name:'Prima Ana', group:'familia', target:1, period:'month', label:'ligar 1x / mês'},
+  {id:'tio_nuno', name:'Tio Nuno', group:'familia', target:6, period:'year', label:'ligar 6x / ano'},
+  {id:'irene_duarte', name:'Tia Irene e Tio Duarte', group:'familia', target:1, period:'month', label:'estar com eles 1x / mês'},
+  {id:'miguel_rita', name:'Tio Miguel e Tia Rita', group:'familia', target:1, period:'month', label:'ligar 1x / mês'},
+  {id:'eduardo_matilde', name:'Eduardo e Matilde', group:'familia', target:1, period:'month', label:'mandar mensagem 1x / mês'},
+  {id:'uk', name:'UK', group:'amigos', target:null, period:'random', label:'aleatório — sair mais à noite / combinar mais coisas'},
+  {id:'relvas', name:'Os Relvas', group:'amigos', target:2, period:'month', label:'estar com eles min. 2x / mês'},
+  {id:'queijadas', name:'Os Queijadas', group:'amigos', target:1, period:'month', label:'estar com elas 1x / mês'},
+];
+
+let LOG = {};
+
+function startOfWeek(d){
+  const dt = new Date(d);
+  const day = (dt.getDay() + 6) % 7; // Monday = 0
+  dt.setHours(0,0,0,0);
+  dt.setDate(dt.getDate() - day);
+  return dt.getTime();
+}
+function startOfMonth(d){
+  const dt = new Date(d);
+  return new Date(dt.getFullYear(), dt.getMonth(), 1).getTime();
+}
+function startOfYear(d){
+  const dt = new Date(d);
+  return new Date(dt.getFullYear(), 0, 1).getTime();
+}
+function periodStart(period){
+  const now = Date.now();
+  if(period==='week') return startOfWeek(now);
+  if(period==='month') return startOfMonth(now);
+  if(period==='year') return startOfYear(now);
+  return 0;
+}
+function countInPeriod(id, period){
+  const entries = LOG[id] || [];
+  const start = periodStart(period);
+  return entries.filter(ts => ts >= start).length;
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit', year: 'numeric'});
+}
+
+async function loadLog(){
+  try{
+    const raw = localStorage.getItem('contact-log');
+    LOG = raw ? JSON.parse(raw) : {};
+  }catch(e){
+    LOG = {};
+  }
+}
+async function saveLog(){
+  try{
+    localStorage.setItem('contact-log', JSON.stringify(LOG));
+  }catch(e){
+    console.error('erro ao guardar', e);
+  }
+}
+
+function renderCard(p){
+  const entries = (LOG[p.id] || []).slice().sort((a,b)=>b-a);
+  const count = p.period === 'random' ? entries.length : countInPeriod(p.id, p.period);
+  const last = entries[0];
+
+  const weekCount = countInPeriod(p.id, 'week');
+  const monthCount = countInPeriod(p.id, 'month');
+  const yearCount = countInPeriod(p.id, 'year');
+
+  let dotsHtml = '';
+  let statusHtml = '';
+  if(p.target){
+    for(let i=0;i<p.target;i++){
+      dotsHtml += `<div class="dot ${i < count ? 'filled':'empty'}"></div>`;
+    }
+    const ok = count >= p.target;
+    statusHtml = `<div class="status ${ok?'ok':'pending'}">${count} / ${p.target} ${ok ? '✓ cumprido' : 'por cumprir'}</div>`;
+  } else {
+    statusHtml = `<div class="status ok">${count} encontro(s) registado(s)</div>`;
+  }
+
+  const periodLabel = {week:'esta semana', month:'este mês', year:'este ano', random:'no total'}[p.period];
+
+  const breakdownHtml = `
+    <div class="breakdown">
+      <div class="cell ${p.period==='week'?'active':''}"><span class="num">${weekCount}</span><span class="lbl">Semana</span></div>
+      <div class="cell ${p.period==='month'?'active':''}"><span class="num">${monthCount}</span><span class="lbl">Mês</span></div>
+      <div class="cell ${p.period==='year'?'active':''}"><span class="num">${yearCount}</span><span class="lbl">Ano</span></div>
+    </div>`;
+
+  return `
+  <div class="card" data-id="${p.id}">
+    <div class="tab">${periodLabel}</div>
+    <div class="name">${p.name}</div>
+    <div class="goal">${p.label}</div>
+    <div class="dots">${dotsHtml}</div>
+    ${statusHtml}
+    ${breakdownHtml}
+    <div class="last">${last ? 'Último contacto: ' + fmtDate(last) : 'Ainda sem registo'}</div>
+    <button class="log-btn" data-action="log" data-id="${p.id}">+ Registar contacto de hoje</button>
+    ${entries.length ? `<button class="undo-btn" data-action="undo" data-id="${p.id}">desfazer último</button>` : ''}
+  </div>`;
+}
+
+function render(){
+  const familia = PEOPLE.filter(p=>p.group==='familia');
+  const amigos = PEOPLE.filter(p=>p.group==='amigos');
+  document.getElementById('app').innerHTML = `
+    <div class="section-label">Família</div>
+    <div class="grid">${familia.map(renderCard).join('')}</div>
+    <div class="section-label">Amigos</div>
+    <div class="grid">${amigos.map(renderCard).join('')}</div>
+  `;
+  document.querySelectorAll('button[data-action]').forEach(btn=>{
+    btn.addEventListener('click', onAction);
+  });
+}
+
+async function onAction(e){
+  const id = e.target.getAttribute('data-id');
+  const action = e.target.getAttribute('data-action');
+  if(!LOG[id]) LOG[id] = [];
+  if(action === 'log'){
+    LOG[id].push(Date.now());
+  } else if(action === 'undo'){
+    LOG[id].sort((a,b)=>b-a);
+    LOG[id].shift();
+  }
+  await saveLog();
+  render();
+}
+
+(async function init(){
+  await loadLog();
+  render();
+})();
+</script>
+</body>
+</html>
